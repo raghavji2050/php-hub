@@ -113,6 +113,8 @@ $wpdb->insert(
 
 **Where it applies in real work:** custom report pages, WooCommerce order filters, AJAX search handlers, REST endpoints on custom tables and any plugin audit. Unprepared `$wpdb` calls are one of the first things to grep for in a WordPress security review.
 
+More WordPress lessons and briefs: [WordPress security guide](/wordpress-security).
+
 ## Sources
 
 - WordPress Developer Reference: [wpdb::prepare()](https://developer.wordpress.org/reference/classes/wpdb/prepare/) (placeholders, unquoted rule, `%i` added in 6.2.0)
