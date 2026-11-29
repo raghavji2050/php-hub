@@ -90,6 +90,8 @@ Use `wp_safe_redirect()` rather than a raw `Location` header when you send the u
 
 Related lesson (CSRF in Laravel): [Laravel CSRF Protection: Tokens, Exceptions and SPA Pitfalls](/lessons/2026-11-05-laravel-csrf-protection-tokens-exceptions-spa/).
 
+More WordPress lessons and briefs: [WordPress security guide](/wordpress-security).
+
 ## Sources
 
 - [WordPress Developer Handbook: Nonces](https://developer.wordpress.org/apis/security/nonces/)

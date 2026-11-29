@@ -1,0 +1,108 @@
+---
+import Base from '../layouts/Base.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import HeroImage from '../components/HeroImage.astro';
+import Icons from '../components/Icons.astro';
+import { allPosts, breadcrumbLd, SITE } from '../lib.js';
+const crumbs = [{ href: '/', label: 'Home' }, { href: '/wordpress-security', label: 'WordPress security' }];
+const isWp = (p) => p.categories.includes('WordPress') || p.tags.some((t) => t.toLowerCase() === 'wordpress');
+// Every lesson, brief and article tagged or categorised WordPress appears automatically.
+const wpPosts = allPosts().filter(isWp);
+// Published posts that are not WordPress-specific but whose text covers WordPress sites.
+const RELATED = {
+  '/lessons/2026-11-08-safe-file-uploads-php-laravel-validation-storage': 'Plain PHP and Laravel upload handling. It links the Bricksforge WordPress case as a real-world example.',
+  '/briefs/2026-10-24-php2shell-php-rce': 'PHP core flaws. The brief says the risk covers WordPress, Laravel and custom PHP sites alike.',
+};
+const related = allPosts().filter((p) => RELATED[p.url] && !isWp(p)).map((p) => ({ ...p, note: RELATED[p.url] }));
+const posts = [...wpPosts, ...related];
+// First matching rule wins; anything unmatched lands in the last group so new posts never vanish.
+const GROUPS = [
+  { id: 'nonces', title: 'Nonces, capabilities & CSRF', re: /nonce|capabilit|csrf|current-user-can/,
+    intro: 'A nonce helps stop cross-site request forgery. It does not decide who may act: that is current_user_can(), checked separately in the handler. WordPress documentation says to assume a nonce can be compromised.' },
+  { id: 'sql', title: 'SQL injection & $wpdb', re: /wpdb|sql-injection|sqli/,
+    intro: 'Custom $wpdb queries in themes and plugins are a common SQL injection spot. Use $wpdb->prepare() with unquoted placeholders (%d, %f, %s, and %i for identifiers since WordPress 6.2) instead of putting request values into the query string.' },
+  { id: 'uploads', title: 'Plugins, file uploads & incident response', re: /upload|bricksforge|plugin/,
+    intro: 'A vulnerable plugin can be the way in. The Bricksforge brief covers an actively exploited unauthenticated upload flaw and the checks to run on a site that may be affected, such as looking for PHP files in wp-content/uploads.' },
+  { id: 'updates', title: 'Core updates & advisories', re: /security-this-week|php2shell|core|rce/,
+    intro: 'Keep WordPress core and PHP itself on supported, patched versions. These briefs cover a WordPress core flaw listed on CISA KEV and PHP core flaws that also affect WordPress sites.' },
+];
+const sections = GROUPS.map((g) => ({ ...g, items: [] }));
+const other = { id: 'more', title: 'More WordPress security', intro: '', items: [] };
+for (const p of posts) (sections.find((g) => g.re.test(p.slug)) || other).items.push(p);
+const groups = [...sections, other].filter((g) => g.items.length);
+const lessonCount = wpPosts.filter((p) => p.section === 'lessons').length;
+const briefCount = wpPosts.filter((p) => p.section === 'briefs').length;
+// Placeholders only: no lesson exists yet, so nothing is claimed about these topics.
+const SOON = ['WordPress core hardening', 'Plugin and theme update routine', 'Malware cleanup walkthrough', 'Escaping output in themes and plugins'];
+const url = new URL('/wordpress-security', SITE.url).href;
+const ld = [
+  breadcrumbLd(crumbs),
+  {
+    '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'WordPress security guide: lessons and briefs', url,
+    description: 'WordPress security lessons and briefs from PHP Hub, grouped by topic.',
+    isPartOf: { '@type': 'WebSite', name: SITE.name, url: SITE.url },
+    mainEntity: { '@type': 'ItemList', numberOfItems: posts.length,
+      itemListElement: posts.map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: new URL(p.url, SITE.url).href, name: p.title })) },
+  },
+];
+---
+<Base title="WordPress Security Guide | PHP Hub" description={`WordPress security guide: ${lessonCount} PHP Hub lessons and ${briefCount} briefs on nonces, capabilities, $wpdb SQL injection, plugin uploads and core updates.`} jsonld={ld} cta={false} newsletter={false}>
+<Breadcrumbs items={crumbs} />
+<div data-pagefind-body>
+  <h1>WordPress security</h1>
+  <p class="dek">WordPress security is mostly about the code you add on top of core, and keeping everything patched. Typical gaps are a form handler that never checks capabilities, a $wpdb query built from request data, or an upload endpoint that accepts PHP files. This page collects every PHP Hub lesson and brief that covers WordPress, grouped by the part of the site you are trying to protect.</p>
+  <p>Each lesson explains the risk, shows the safe WordPress pattern, and links to the official WordPress Developer Resources so you can check the details yourself. The briefs track real advisories and are checked against their sources. New WordPress posts show up here automatically.</p>
+  <p>Not sure where to begin? Start with <a href="#nonces">nonces and capability checks</a>, then <a href="#sql">safe $wpdb queries</a>. Pair it with the free <a href="/tools/php-security-checker">PHP Security Checker</a> for a quick outside look at a site you own, or follow the <a href="/learn/wordpress-security">WordPress learning path</a>.</p>
+
+  {groups.map((g) => (
+    <section aria-labelledby={`h-${g.id}`} id={g.id}>
+      <h2 id={`h-${g.id}`}>{g.title}</h2>
+      {g.intro && <p class="group-intro">{g.intro}</p>}
+      <div class="photo-grid">
+        {g.items.map((p) => (
+          <article class="media-card media-photo">
+            <a class="media-shot" href={p.url} aria-label={p.title}>
+              {p.hero ? <HeroImage hero={p.hero} alt="" width={640} height={360} fallback={false} sizes="(max-width: 760px) 100vw, 480px" /> : <span class="type-plate"><Icons name="lesson" class="plate-icon" />{p.section === 'briefs' ? 'Brief' : 'Lesson'}</span>}
+            </a>
+            <div class="media-copy">
+              <p class="row-meta">{p.section === 'briefs' ? 'Brief' : p.section === 'lessons' ? 'Lesson' : 'Article'}{p.dateLabel ? ` · ${p.dateLabel}` : ''}{p.note ? ' · Related' : ''}</p>
+              <h3 class="entry-title"><a href={p.url}>{p.title}</a></h3>
+              {p.note ? <p class="dek">{p.note}</p> : p.summary && <p class="dek">{p.summary}</p>}
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+  ))}
+
+  <section aria-labelledby="h-soon" id="coming-soon">
+    <h2 id="h-soon">Coming soon</h2>
+    <p class="group-intro">These topics do not have a PHP Hub lesson yet. They are placeholders, not advice.</p>
+    <ul class="soon-list">{SOON.map((t) => <li>{t} <span class="row-meta">(coming soon)</span></li>)}</ul>
+  </section>
+
+  <aside class="tool-cta" aria-label="WordPress help">
+    <p class="ck-kicker">PHP Hub service</p>
+    <h2>Need help with a WordPress site?</h2>
+    <p>PHP Hub offers <a href="/services#wp-cleanup">WordPress malware cleanup</a> and <a href="/services#audit">security audits</a> for sites you own or are authorized to manage. Scope and price are agreed in writing first.</p>
+    <a class="btn primary" href="/services#wp-cleanup">See WordPress cleanup</a> <a class="btn secondary" href="/contact">Request a quote</a>
+  </aside>
+
+  <section aria-labelledby="h-faq">
+    <h2 id="h-faq">Questions</h2>
+    <h3>Where should I start?</h3>
+    <p>Begin with <a href="#nonces">nonces and capability checks</a>, then <a href="#sql">$wpdb queries</a>. They cover the form, AJAX and admin handlers most custom plugins add.</p>
+    <h3>Is a nonce enough to protect an admin action?</h3>
+    <p>No. A nonce helps against CSRF; you still need a current_user_can() check in the same handler. The <a href="/lessons/2026-11-19-wordpress-nonces-current-user-can">nonces lesson</a> shows both.</p>
+    <h3>How do I keep up with new advisories?</h3>
+    <p>Read the weekly <a href="/briefs">security briefs</a> listed under core updates and advisories, and use the <a href="/am-i-affected">Am I affected?</a> page for Composer-based PHP projects.</p>
+  </section>
+</div>
+</Base>
+<style>
+.tool-cta{max-width:46em;margin:32px 0;padding:20px 24px;border:1px solid var(--border);border-left:3px solid var(--brand-strong);border-radius:var(--radius)}
+.tool-cta h2{margin:0 0 8px}.tool-cta p{color:var(--muted)}
+.group-intro{max-width:46em;color:var(--muted)}
+.soon-list{max-width:46em}
+section>h2{margin-top:36px}
+</style>

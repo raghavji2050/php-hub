@@ -82,6 +82,7 @@ export const PATHS = [
       { id: 'cleanup', title: 'Malware cleanup walkthrough', soon: true },
     ],
     next: [
+      { href: '/wordpress-security', label: 'WordPress security guide' },
       { href: '/categories/wordpress/', label: 'WordPress posts' },
       { href: '/services', label: 'Malware cleanup service' },
       { href: '/contact', label: 'Contact for a cleanup quote' },
