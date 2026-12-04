@@ -119,7 +119,7 @@ Reload the web server and run the curl loop from Step 2 again. If a block rule m
 
 **Where it applies in real work:** site handovers, agency takeovers, cleanup after a hack, and every security audit. If you'd like a second pair of eyes on a live site, see [PHP Hub services](/services) for authorised cleanup and audits.
 
-More security lessons: [Laravel security guide](/laravel-security) · [WordPress security guide](/wordpress-security).
+More security lessons: [Exposed surface checklist](/exposed-surface) · [Laravel security guide](/laravel-security) · [WordPress security guide](/wordpress-security).
 
 ## Sources
 
