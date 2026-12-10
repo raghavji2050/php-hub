@@ -1,0 +1,140 @@
+---
+import Base from '../layouts/Base.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import HeroImage from '../components/HeroImage.astro';
+import Icons from '../components/Icons.astro';
+import LiveOffersCta from '../components/LiveOffersCta.astro';
+import { allPosts, breadcrumbLd, SITE } from '../lib.js';
+
+const crumbs = [{ href: '/', label: 'Home' }, { href: '/exposed-surface', label: 'Exposed surface checklist' }];
+
+// One section per lesson in the 1–4 Dec exposed-surface series. Summaries and
+// outside checks are taken from those lessons; nothing new is claimed here.
+const SECTIONS = [
+  {
+    id: 'installers',
+    slug: '2026-12-01-leftover-installer-setup-scripts-install-php-phpinfo',
+    title: 'Leftover installers and setup scripts',
+    summary: 'An installer, setup wizard, phpinfo() page or backup file that is still reachable on a live site is an open door you forgot about. Find them, delete what you don\'t need, and block the rest at the web server.',
+    checkIntro: 'From your laptop:',
+    checkCode: `for p in install.php core/install.php setup/ phpinfo.php info.php test.php adminer.php backup.sql site.zip; do
+  printf '%s  %s\\n' "$(curl -s -o /dev/null -w '%{http_code}' "https://example.com/$p")" "$p"
+done`,
+    checkAfter: 'You want 403 or 404 for every line. A 200 on anything you didn\'t expect is the first thing to fix. Only run this against sites you own or are authorized to test.',
+  },
+  {
+    id: 'git',
+    slug: '2026-12-02-exposed-git-directory-php-sites-detect-block-rotate',
+    title: 'Exposed .git directory',
+    summary: 'If https://your-site/.git/HEAD returns 200, your repository is public. Block dot-folders at the web server today, move the repo out of the document root, and rotate every secret that was ever committed.',
+    checkIntro: 'From your laptop, for each site you own or are authorized to test:',
+    checkCode: `SITE=https://example.com
+for p in .git/HEAD .git/config .git/index .git/ .gitignore .env; do
+  printf '%s  %s\\n' "$(curl -s -o /dev/null -w '%{http_code}' "$SITE/$p")" "$p"
+done`,
+    checkAfter: 'You want 403 or 404 on every line. If .git/HEAD returns 200, check the body: a line like ref: refs/heads/main means the repository is exposed. Some sites return 200 with a normal HTML page for every unknown URL, so always check the body, not just the status code.',
+  },
+  {
+    id: 'debug-tools',
+    slug: '2026-12-03-laravel-telescope-horizon-debugbar-exposed-production',
+    title: 'Telescope, Horizon and Debugbar',
+    summary: 'Open /telescope, /horizon and /_debugbar on your live site in a private window. If any of them shows a dashboard or data instead of 403/404, fix APP_ENV, set the dashboard gates, and keep debug tools out of production.',
+    checkIntro: 'For each Laravel site you own or are authorized to test:',
+    checkCode: `SITE=https://example.com
+for p in telescope horizon _debugbar/open; do
+  printf '%s  /%s\\n' "$(curl -s -o /dev/null -w '%{http_code}' "$SITE/$p")" "$p"
+done`,
+    checkAfter: 'You want 403 or 404. A 200 needs a closer look (some sites return 200 for every URL, so check the page in a private browser window). Also view the source of a normal page: if you see Debugbar\'s toolbar or scripts, it\'s enabled for everyone.',
+  },
+  {
+    id: 'directory-listing',
+    slug: '2026-12-04-directory-listing-autoindex-php-sites-detect-disable',
+    title: 'Directory listing',
+    summary: 'When a folder has no index file and the web server has listing enabled, visitors see every file in it. Open a few folders on your live site (for example /uploads/, /backup/, /wp-content/uploads/) in a private window. If you see an "Index of /..." page, turn listing off: Options -Indexes on Apache, and no `autoindex on` on Nginx.',
+    checkIntro: 'On sites you own or are authorized to test:',
+    checkCode: `SITE=https://example.com
+for p in uploads/ backup/ backups/ files/ storage/ logs/ wp-content/uploads/ wp-includes/; do
+  body=$(curl -s "$SITE/$p")
+  if printf '%s' "$body" | grep -qiE '<title>Index of|Directory listing for'; then
+    echo "LISTING  /$p"
+  fi
+done`,
+    checkAfter: '`<title>Index of` is the usual Apache and Nginx listing title. Also click into a few real folders from your own site (image and upload paths in page source are a good start). Many hosts and CDNs use custom error pages, so a quick look in the browser is worth it.',
+  },
+];
+
+const bySlug = Object.fromEntries(allPosts().filter((p) => SECTIONS.some((s) => s.slug === p.slug)).map((p) => [p.slug, p]));
+const sections = SECTIONS.map((s) => ({ ...s, post: bySlug[s.slug] })).filter((s) => s.post);
+const posts = sections.map((s) => s.post);
+const url = new URL('/exposed-surface', SITE.url).href;
+const ld = [
+  breadcrumbLd(crumbs),
+  {
+    '@context': 'https://schema.org', '@type': 'CollectionPage',
+    name: 'Exposed surface checklist for PHP sites: installers, .git, debug tools and directory listing', url,
+    description: 'Four PHP Hub lessons on leftover installers, an exposed .git directory, Laravel Telescope, Horizon and Debugbar, and directory listing, with the outside check from each lesson.',
+    isPartOf: { '@type': 'WebSite', name: SITE.name, url: SITE.url },
+    mainEntity: { '@type': 'ItemList', numberOfItems: posts.length,
+      itemListElement: posts.map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: new URL(p.url, SITE.url).href, name: p.title })) },
+  },
+];
+---
+<Base title="Exposed Surface Checklist for PHP Sites | PHP Hub" description="Four PHP Hub lessons on leftover installers, an exposed .git directory, Laravel Telescope, Horizon and Debugbar, and directory listing, with the outside check from each lesson." jsonld={ld} cta={false} newsletter={false}>
+<Breadcrumbs items={crumbs} />
+<div data-pagefind-body>
+  <h1>Exposed surface checklist for PHP sites</h1>
+  <p class="dek">Installers, .git, debug tools and directory listing.</p>
+  <p>This page groups four PHP Hub lessons on surfaces that can be checked from outside a live PHP site: leftover installers and phpinfo pages, an exposed .git directory, Laravel Telescope, Horizon and Debugbar, and directory listing. Each section has a short summary and the outside check from that lesson. Only run these checks against sites you own or are authorized to test.</p>
+  <p>The lessons also cover how to block or remove what you find, and what to rotate if something was reachable. Start with <a href="#installers">leftover installers</a>, then <a href="#git">an exposed .git directory</a>, then <a href="#debug-tools">Telescope, Horizon and Debugbar</a> on Laravel sites, then <a href="#directory-listing">directory listing</a>. Pair it with the free <a href="/tools/php-security-checker">PHP Security Checker</a> for a quick outside look at a site you own.</p>
+
+  {sections.map((s) => (
+    <section aria-labelledby={`h-${s.id}`} id={s.id}>
+      <h2 id={`h-${s.id}`}>{s.title}</h2>
+      <p class="group-intro">{s.summary}</p>
+      <div class="photo-grid">
+        <article class="media-card media-photo">
+          <a class="media-shot" href={s.post.url} aria-label={s.post.title}>
+            {s.post.hero ? <HeroImage hero={s.post.hero} alt="" width={640} height={360} fallback={false} sizes="(max-width: 760px) 100vw, 480px" /> : <span class="type-plate"><Icons name="lesson" class="plate-icon" />Lesson</span>}
+          </a>
+          <div class="media-copy">
+            <p class="row-meta">Lesson{s.post.dateLabel ? ` · ${s.post.dateLabel}` : ''}</p>
+            <h3 class="entry-title"><a href={s.post.url}>{s.post.title}</a></h3>
+          </div>
+        </article>
+      </div>
+      <h3>Quick outside check</h3>
+      <p class="group-intro">{s.checkIntro}</p>
+      <pre class="check-code"><code>{s.checkCode}</code></pre>
+      <p class="group-intro">{s.checkAfter}</p>
+      <p><a href={s.post.url}>Read the full lesson</a></p>
+    </section>
+  ))}
+
+  <aside class="tool-cta" aria-label="PHP Hub services">
+    <p class="ck-kicker">PHP Hub service</p>
+    <h2>Need help checking a live site?</h2>
+    <p>PHP Hub offers <a href="/services#audit">security audits</a> and <a href="/services#cleanup">malware cleanup</a> for sites you own or are authorized to manage. Scope and price are agreed in writing first.</p>
+    <a class="btn primary" href="/services#audit">See services</a> <a class="btn secondary" href="/contact">Request a quote</a>
+  </aside>
+
+  <LiveOffersCta kicker="PHP Hub service" heading="Need a Laravel security audit?" ids={['audit']} />
+
+  <section aria-labelledby="h-faq">
+    <h2 id="h-faq">Questions</h2>
+    <h3>Where should I start?</h3>
+    <p>Follow the series order: <a href="#installers">leftover installers and setup scripts</a>, then the <a href="#git">exposed .git directory</a>, then <a href="#debug-tools">Telescope, Horizon and Debugbar</a> on Laravel sites, then <a href="#directory-listing">directory listing</a>.</p>
+    <h3>Can I run these checks on any site?</h3>
+    <p>No. Each lesson says to run them only against sites you own or are authorized to test.</p>
+    <h3>A path returned 200. Is it exposed?</h3>
+    <p>Not always. The <a href="#git">.git</a> and <a href="#debug-tools">Telescope</a> lessons say some sites return 200 with a normal HTML page for every unknown URL, so check the body, not just the status code.</p>
+  </section>
+</div>
+</Base>
+<style>
+.tool-cta{max-width:46em;margin:32px 0;padding:20px 24px;border:1px solid var(--border);border-left:3px solid var(--brand-strong);border-radius:var(--radius)}
+.tool-cta h2{margin:0 0 8px}.tool-cta p{color:var(--muted)}
+.group-intro{max-width:46em;color:var(--muted)}
+section>h2{margin-top:36px}
+.check-code{max-width:46em;position:relative;background:var(--pre);color:var(--pre-text);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;font-size:14.5px;line-height:1.55;overflow-x:auto}
+.check-code code{background:none;padding:0;border:0;font-size:inherit;font-family:var(--mono)}
+</style>
