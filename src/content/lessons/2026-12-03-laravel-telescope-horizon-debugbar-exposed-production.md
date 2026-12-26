@@ -98,7 +98,7 @@ Do the same for `viewTelescope`. Better still, check a role or permission your a
 
 **Where it applies in real work:** client handovers, staging servers that became production, and every Laravel security audit. If you'd like a second pair of eyes on a live site, see [PHP Hub services](/services) for authorised cleanup and audits.
 
-More security lessons: [Laravel security guide](/laravel-security).
+More security lessons: [Exposed surface checklist](/exposed-surface) · [Laravel security guide](/laravel-security).
 
 ## Sources
 

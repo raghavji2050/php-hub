@@ -118,7 +118,7 @@ Turning listing off hides the map, not the files. If someone knows the name, the
 
 **Where it applies in real work:** VPS setups, shared hosting handovers, WordPress cleanups and every security audit. If you'd like help checking a live site, see [PHP Hub services](/services) for authorised cleanup and audits.
 
-More security lessons: [Laravel security guide](/laravel-security).
+More security lessons: [Exposed surface checklist](/exposed-surface) · [Laravel security guide](/laravel-security).
 
 ## Sources
 
